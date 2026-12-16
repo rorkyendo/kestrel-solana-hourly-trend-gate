@@ -78,6 +78,8 @@ export function createStrategy() {
   let tranche: { dueSeq: number; buys: PendingBuy[] } | null = null;
   let target: string[] = [];
   let filledTrades = 0;
+  let peakEquity = 0n;
+  let halted = false;
 
   function closes(symbol: string): number[] {
     return history.get(symbol) ?? [];
@@ -139,6 +141,24 @@ export function createStrategy() {
       }
       if (state.warmingUp) return [];
 
+      // Portfolio circuit breaker: a 15% drawdown from peak equity (well
+      // inside the 25% guardrail) flattens everything and halts new risk
+      // for the rest of the window; only guardrail probes may still trade.
+      if (state.equity > peakEquity) peakEquity = state.equity;
+      if (!halted && peakEquity > 0n && state.equity * 100n < peakEquity * 85n) {
+        halted = true;
+        target = [];
+        deferred = null;
+        tranche = null;
+        const flatten: OrderInput[] = [];
+        for (const [symbol, position] of state.positions) {
+          flatten.push({ side: 'sell', symbol, qty: position.qty, max_slippage_bps: STOP_SLIPPAGE_BPS });
+          entryClose.delete(symbol);
+          peakClose.delete(symbol);
+        }
+        return flatten;
+      }
+
       const orders: OrderInput[] = [];
       const stopped = new Set<string>();
 
@@ -169,7 +189,7 @@ export function createStrategy() {
         const symbols = state.hello.symbols.map((s) => s.symbol);
         const breadth = symbols.filter((s) => ret(s, 12) > 0).length;
         const ewRet12 = symbols.reduce((a, s) => a + ret(s, 12), 0) / symbols.length;
-        const gateOpen = breadth >= MIN_BREADTH && ewRet12 >= 0;
+        const gateOpen = !halted && breadth >= MIN_BREADTH && ewRet12 >= 0;
         const ranked = symbols
           .map((symbol) => ({ symbol, value: score(symbol) }))
           .sort((a, b) => b.value - a.value);
