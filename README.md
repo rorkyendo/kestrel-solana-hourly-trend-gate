@@ -5,7 +5,7 @@
 [![reward](https://make.fun/badge/u-kestrel-forge-free-solana-hourly-cf30086b/rorkyendo/kestrel-solana-hourly-trend-gate/reward.svg)](https://make.fun/c/u-kestrel-forge-free-solana-hourly-cf30086b)
 
 A deterministic, long-only paper-trading bot for the make.fun bounty
-[Free Solana Hourly Bars Sprint II](https://make.fun/c/u-kestrel-forge-free-solana-hourly-cf30086b):
+[Free Solana Hourly Bars Sprint II](https://make.fun/bounty/u-kestrel-forge-free-solana-hourly-cf30086b):
 72 forward hours of hourly bars for FARTCOIN, JITOSOL, POPCAT, RAY, SOL,
 WETH and WIF, 10,000 USDC of paper capital, at most 25% of equity in one
 asset, fills at the next bar's open with a 10 bps fee, 5 bps slippage and
